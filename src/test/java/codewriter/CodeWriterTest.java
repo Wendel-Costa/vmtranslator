@@ -15,6 +15,23 @@ class CodeWriterTest {
     @TempDir
     Path tempDir;
 
+    /**
+     * Traduz uma operacao aritmetica e retorna
+     * as instrucoes Assembly geradas.
+     */
+    private List<String> translateArithmetic(String command)
+            throws IOException {
+
+        Path output = tempDir.resolve("Arithmetic.asm");
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+
+            writer.writeArithmetic(command);
+        }
+
+        return Files.readAllLines(output);
+    }
+
     @Test
     void shouldTranslatePushConstant()
             throws IOException {
@@ -47,13 +64,6 @@ class CodeWriterTest {
     void shouldTranslateAdd()
             throws IOException {
 
-        Path output = tempDir.resolve("Add.asm");
-
-        try (CodeWriter writer = new CodeWriter(output)) {
-
-            writer.writeArithmetic("add");
-        }
-
         assertEquals(
                 List.of(
                         "@SP",
@@ -62,7 +72,83 @@ class CodeWriterTest {
                         "A=A-1",
                         "M=D+M"
                 ),
-                Files.readAllLines(output)
+                translateArithmetic("add")
+        );
+    }
+
+    @Test
+    void shouldTranslateSub()
+            throws IOException {
+
+        assertEquals(
+                List.of(
+                        "@SP",
+                        "AM=M-1",
+                        "D=M",
+                        "A=A-1",
+                        "M=M-D"
+                ),
+                translateArithmetic("sub")
+        );
+    }
+
+    @Test
+    void shouldTranslateNeg()
+            throws IOException {
+
+        assertEquals(
+                List.of(
+                        "@SP",
+                        "A=M-1",
+                        "M=-M"
+                ),
+                translateArithmetic("neg")
+        );
+    }
+
+    @Test
+    void shouldTranslateAnd()
+            throws IOException {
+
+        assertEquals(
+                List.of(
+                        "@SP",
+                        "AM=M-1",
+                        "D=M",
+                        "A=A-1",
+                        "M=D&M"
+                ),
+                translateArithmetic("and")
+        );
+    }
+
+    @Test
+    void shouldTranslateOr()
+            throws IOException {
+
+        assertEquals(
+                List.of(
+                        "@SP",
+                        "AM=M-1",
+                        "D=M",
+                        "A=A-1",
+                        "M=D|M"
+                ),
+                translateArithmetic("or")
+        );
+    }
+
+    @Test
+    void shouldTranslateNot()
+            throws IOException {
+
+        assertEquals(
+                List.of(
+                        "@SP",
+                        "A=M-1",
+                        "M=!M"
+                ),
+                translateArithmetic("not")
         );
     }
 
@@ -86,7 +172,17 @@ class CodeWriterTest {
 
             assertThrows(
                     UnsupportedOperationException.class,
-                    () -> writer.writeArithmetic("sub")
+                    () -> writer.writeArithmetic("eq")
+            );
+
+            assertThrows(
+                    UnsupportedOperationException.class,
+                    () -> writer.writeArithmetic("gt")
+            );
+
+            assertThrows(
+                    UnsupportedOperationException.class,
+                    () -> writer.writeArithmetic("lt")
             );
         }
     }

@@ -68,6 +68,39 @@ public final class CodeWriter implements AutoCloseable {
     }
 
     /**
+     * Executa uma operacao binaria sobre os dois
+     * valores do topo da pilha.
+     *
+     * O primeiro operando permanece em M.
+     * O segundo operando e armazenado em D.
+     */
+    private void writeBinaryOperation(String operation)
+            throws IOException {
+
+        emit(
+                "@SP",
+                "AM=M-1",
+                "D=M",
+                "A=A-1",
+                "M=" + operation
+        );
+    }
+
+    /**
+     * Executa uma operacao unaria sobre o valor
+     * do topo da pilha, sem alterar SP.
+     */
+    private void writeUnaryOperation(String operation)
+            throws IOException {
+
+        emit(
+                "@SP",
+                "A=M-1",
+                "M=" + operation
+        );
+    }
+
+    /**
      * Traduz comandos push.
      * Inicialmente, apenas o segmento constant.
      */
@@ -114,20 +147,23 @@ public final class CodeWriter implements AutoCloseable {
 
     /**
      * Traduz comandos aritmeticos e logicos.
-     * Inicialmente, apenas add.
      */
     public void writeArithmetic(String command)
             throws IOException {
 
         switch (command) {
 
-            case "add" -> emit(
-                    "@SP",
-                    "AM=M-1",
-                    "D=M",
-                    "A=A-1",
-                    "M=D+M"
-            );
+            case "add" -> writeBinaryOperation("D+M");
+
+            case "sub" -> writeBinaryOperation("M-D");
+
+            case "and" -> writeBinaryOperation("D&M");
+
+            case "or" -> writeBinaryOperation("D|M");
+
+            case "neg" -> writeUnaryOperation("-M");
+
+            case "not" -> writeUnaryOperation("!M");
 
             default -> throw new UnsupportedOperationException(
                     "Comando aritmetico ainda nao implementado: "
