@@ -121,6 +121,38 @@ public final class CodeWriter implements AutoCloseable {
     }
 
     /**
+     * Gera o simbolo Assembly de uma variavel estatica.
+     *
+     * Exemplo:
+     * Foo.vm + static 3 = Foo.3
+     */
+    private String staticSymbol(int index) {
+
+        if (fileName == null || fileName.isBlank()) {
+
+            throw new IllegalStateException(
+                    "Defina o nome do arquivo VM antes de usar static"
+            );
+        }
+
+        /*
+         * Os simbolos Hack devem comecar com uma letra
+         * ou um dos caracteres especiais permitidos.
+         */
+        if (!fileName.matches(
+                "[A-Za-z_.$:][A-Za-z0-9_.$:]*"
+        )) {
+
+            throw new IllegalArgumentException(
+                    "Nome de arquivo invalido para static: "
+                            + fileName
+            );
+        }
+
+        return fileName + "." + index;
+    }
+
+    /**
      * Valida o indice de acesso a memoria.
      */
     private static void validateIndex(
@@ -146,6 +178,13 @@ public final class CodeWriter implements AutoCloseable {
 
             throw new IllegalArgumentException(
                     "pointer aceita apenas os indices 0 e 1"
+            );
+        }
+
+        if (segment.equals("static") && index > 239) {
+
+            throw new IllegalArgumentException(
+                    "static aceita indices de 0 a 239"
             );
         }
     }
@@ -366,8 +405,24 @@ public final class CodeWriter implements AutoCloseable {
                 pushD();
             }
 
+            case "static" -> {
+
+                /*
+                 * Cada variavel estatica recebe
+                 * um simbolo no formato Arquivo.indice.
+                 */
+                String symbol = staticSymbol(index);
+
+                emit(
+                        "@" + symbol,
+                        "D=M"
+                );
+
+                pushD();
+            }
+
             default -> throw new UnsupportedOperationException(
-                    "Segmento ainda nao implementado: " + segment
+                    "Segmento desconhecido: " + segment
             );
         }
     }
@@ -439,12 +494,28 @@ public final class CodeWriter implements AutoCloseable {
                 );
             }
 
+            case "static" -> {
+
+                /*
+                 * Valida o simbolo antes de alterar
+                 * a pilha.
+                 */
+                String symbol = staticSymbol(index);
+
+                popD();
+
+                emit(
+                        "@" + symbol,
+                        "M=D"
+                );
+            }
+
             case "constant" -> throw new IllegalArgumentException(
                     "pop constant nao e permitido"
             );
 
             default -> throw new UnsupportedOperationException(
-                    "Segmento ainda nao implementado: " + segment
+                    "Segmento desconhecido: " + segment
             );
         }
     }

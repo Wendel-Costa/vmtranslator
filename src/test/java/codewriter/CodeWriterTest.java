@@ -370,12 +370,12 @@ class CodeWriterTest {
 
             assertThrows(
                     UnsupportedOperationException.class,
-                    () -> writer.writePush("static", 0)
+                    () -> writer.writePush("unknown", 0)
             );
 
             assertThrows(
                     UnsupportedOperationException.class,
-                    () -> writer.writePop("static", 0)
+                    () -> writer.writePop("unknown", 0)
             );
 
             assertThrows(
@@ -383,6 +383,8 @@ class CodeWriterTest {
                     () -> writer.writeArithmetic("multiply")
             );
         }
+
+        assertTrue(Files.readAllLines(output).isEmpty());
     }
 
     @Test

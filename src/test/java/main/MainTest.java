@@ -97,25 +97,81 @@ class MainTest {
     void shouldPreserveOutputWhenTranslationFails()
             throws IOException {
 
-        Path input = tempDir.resolve("Unsupported.vm");
+        Path input = tempDir.resolve("Invalid.vm");
 
-        Path output = tempDir.resolve("Unsupported.asm");
+        Path output = tempDir.resolve("Invalid.asm");
 
+        /*
+         * O primeiro comando e valido.
+         * O segundo possui um indice static invalido.
+         *
+         * A falha nao deve sobrescrever o Assembly anterior.
+         */
         Files.writeString(input, """
                 push constant 10
-                push static 0
+                push static 240
                 """);
 
         Files.writeString(output, "// Arquivo anterior");
 
         assertThrows(
-                UnsupportedOperationException.class,
+                IllegalArgumentException.class,
                 () -> Main.translate(input)
         );
 
         assertEquals(
                 "// Arquivo anterior",
                 Files.readString(output)
+        );
+    }
+
+    @Test
+    void shouldUseInputFileNameForStaticSymbols()
+            throws IOException {
+
+        Path input = tempDir.resolve("Storage.vm");
+
+        Files.writeString(input, """
+                push constant 10
+                pop static 3
+                push static 3
+                """);
+
+        Path output = Main.translate(input);
+
+        assertEquals(
+                tempDir.resolve("Storage.asm"),
+                output
+        );
+
+        String expected = """
+                // push constant 10
+                @10
+                D=A
+                @SP
+                A=M
+                M=D
+                @SP
+                M=M+1
+                // pop static 3
+                @SP
+                AM=M-1
+                D=M
+                @Storage.3
+                M=D
+                // push static 3
+                @Storage.3
+                D=M
+                @SP
+                A=M
+                M=D
+                @SP
+                M=M+1
+                """;
+
+        assertEquals(
+                expected.lines().toList(),
+                Files.readAllLines(output)
         );
     }
 }
