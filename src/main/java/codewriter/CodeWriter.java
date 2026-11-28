@@ -69,6 +69,63 @@ public final class CodeWriter implements AutoCloseable {
     }
 
     /**
+     * Desempilha um valor e o armazena em D.
+     */
+    private void popD() throws IOException {
+
+        emit(
+                "@SP",
+                "AM=M-1",
+                "D=M"
+        );
+    }
+
+    /**
+     * Retorna o simbolo Assembly correspondente
+     * ao endereco base do segmento.
+     */
+    private static String baseRegister(String segment) {
+
+        return switch (segment) {
+
+            case "local" -> "LCL";
+
+            case "argument" -> "ARG";
+
+            case "this" -> "THIS";
+
+            case "that" -> "THAT";
+
+            default -> throw new IllegalArgumentException(
+                    "Segmento sem registrador base: " + segment
+            );
+        };
+    }
+
+    /**
+     * Valida o indice de acesso a memoria.
+     */
+    private static void validateIndex(
+            String segment,
+            int index
+    ) {
+
+        if (index < 0 || index > 32767) {
+
+            throw new IllegalArgumentException(
+                    "Indice fora do intervalo permitido: " + index
+            );
+        }
+
+        if (segment.equals("temp") && index > 7) {
+
+            throw new IllegalArgumentException(
+                    "temp aceita indices de 0 a 7"
+            );
+        }
+    }
+
+    /**
      * Executa uma operacao binaria.
      *
      * M representa o primeiro operando.
@@ -156,10 +213,7 @@ public final class CodeWriter implements AutoCloseable {
 
             /*
              * Caso x seja maior ou igual a zero
-             * e y seja negativo:
-             *
-             * gt = verdadeiro
-             * lt = falso
+             * e y seja negativo.
              */
             emit(
                     "@R13",
@@ -172,10 +226,7 @@ public final class CodeWriter implements AutoCloseable {
 
             /*
              * Caso x seja negativo
-             * e y seja maior ou igual a zero:
-             *
-             * gt = falso
-             * lt = verdadeiro
+             * e y seja maior ou igual a zero.
              */
             emit(
                     "(" + negativeLabel + ")",
@@ -201,9 +252,7 @@ public final class CodeWriter implements AutoCloseable {
             );
         }
 
-        /*
-         * Resultado falso: armazena 0.
-         */
+        // Resultado falso.
         emit(
                 "(" + falseLabel + ")",
                 "@SP",
@@ -213,9 +262,7 @@ public final class CodeWriter implements AutoCloseable {
                 "0;JMP"
         );
 
-        /*
-         * Resultado verdadeiro: armazena -1.
-         */
+        // Resultado verdadeiro.
         emit(
                 "(" + trueLabel + ")",
                 "@SP",
@@ -227,17 +274,11 @@ public final class CodeWriter implements AutoCloseable {
 
     /**
      * Traduz comandos push.
-     * Inicialmente, apenas o segmento constant.
      */
     public void writePush(String segment, int index)
             throws IOException {
 
-        if (index < 0 || index > 32767) {
-
-            throw new IllegalArgumentException(
-                    "Indice fora do intervalo permitido: " + index
-            );
-        }
+        validateIndex(segment, index);
 
         switch (segment) {
 
@@ -251,6 +292,39 @@ public final class CodeWriter implements AutoCloseable {
                 pushD();
             }
 
+            case "local", "argument", "this", "that" -> {
+
+                String base = baseRegister(segment);
+
+                /*
+                 * Calcula o endereco base + indice
+                 * e carrega seu conteudo em D.
+                 */
+                emit(
+                        "@" + base,
+                        "D=M",
+                        "@" + index,
+                        "A=D+A",
+                        "D=M"
+                );
+
+                pushD();
+            }
+
+            case "temp" -> {
+
+                /*
+                 * temp ocupa os registradores
+                 * R5 ate R12.
+                 */
+                emit(
+                        "@R" + (5 + index),
+                        "D=M"
+                );
+
+                pushD();
+            }
+
             default -> throw new UnsupportedOperationException(
                     "Segmento ainda nao implementado: " + segment
             );
@@ -259,15 +333,63 @@ public final class CodeWriter implements AutoCloseable {
 
     /**
      * Traduz comandos pop.
-     * Sera implementado nos proximos commits.
      */
     public void writePop(String segment, int index)
             throws IOException {
 
-        throw new UnsupportedOperationException(
-                "Comando pop ainda nao implementado: "
-                        + segment + " " + index
-        );
+        validateIndex(segment, index);
+
+        switch (segment) {
+
+            case "local", "argument", "this", "that" -> {
+
+                String base = baseRegister(segment);
+
+                /*
+                 * Calcula o endereco de destino
+                 * e guarda em R13.
+                 */
+                emit(
+                        "@" + base,
+                        "D=M",
+                        "@" + index,
+                        "D=D+A",
+                        "@R13",
+                        "M=D"
+                );
+
+                // Desempilha o valor para D.
+                popD();
+
+                /*
+                 * Recupera o endereco de destino
+                 * e armazena o valor desempilhado.
+                 */
+                emit(
+                        "@R13",
+                        "A=M",
+                        "M=D"
+                );
+            }
+
+            case "temp" -> {
+
+                popD();
+
+                emit(
+                        "@R" + (5 + index),
+                        "M=D"
+                );
+            }
+
+            case "constant" -> throw new IllegalArgumentException(
+                    "pop constant nao e permitido"
+            );
+
+            default -> throw new UnsupportedOperationException(
+                    "Segmento ainda nao implementado: " + segment
+            );
+        }
     }
 
     /**
