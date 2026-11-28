@@ -1,0 +1,17 @@
+# Maven
+target/
+
+# Java
+*.class
+
+# Visual Studio Code
+.vscode/
+
+# Arquivos gerados pelos testes
+*.out
+*.log
+
+# Arquivos temporários
+*.swp
+*~
+.DS_Store
