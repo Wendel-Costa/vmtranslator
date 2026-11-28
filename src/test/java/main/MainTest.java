@@ -103,7 +103,7 @@ class MainTest {
 
         Files.writeString(input, """
                 push constant 10
-                push pointer 0
+                push static 0
                 """);
 
         Files.writeString(output, "// Arquivo anterior");

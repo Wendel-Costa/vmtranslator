@@ -370,16 +370,6 @@ class CodeWriterTest {
 
             assertThrows(
                     UnsupportedOperationException.class,
-                    () -> writer.writePush("pointer", 0)
-            );
-
-            assertThrows(
-                    UnsupportedOperationException.class,
-                    () -> writer.writePop("pointer", 0)
-            );
-
-            assertThrows(
-                    UnsupportedOperationException.class,
                     () -> writer.writePush("static", 0)
             );
 

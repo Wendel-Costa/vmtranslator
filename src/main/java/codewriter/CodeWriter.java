@@ -103,6 +103,24 @@ public final class CodeWriter implements AutoCloseable {
     }
 
     /**
+     * Retorna o registrador correspondente
+     * ao indice do segmento pointer.
+     */
+    private static String pointerRegister(int index) {
+
+        return switch (index) {
+
+            case 0 -> "THIS";
+
+            case 1 -> "THAT";
+
+            default -> throw new IllegalArgumentException(
+                    "pointer aceita apenas os indices 0 e 1"
+            );
+        };
+    }
+
+    /**
      * Valida o indice de acesso a memoria.
      */
     private static void validateIndex(
@@ -121,6 +139,13 @@ public final class CodeWriter implements AutoCloseable {
 
             throw new IllegalArgumentException(
                     "temp aceita indices de 0 a 7"
+            );
+        }
+
+        if (segment.equals("pointer") && index > 1) {
+
+            throw new IllegalArgumentException(
+                    "pointer aceita apenas os indices 0 e 1"
             );
         }
     }
@@ -325,6 +350,22 @@ public final class CodeWriter implements AutoCloseable {
                 pushD();
             }
 
+            case "pointer" -> {
+
+                /*
+                 * pointer 0 acessa THIS.
+                 * pointer 1 acessa THAT.
+                 */
+                String register = pointerRegister(index);
+
+                emit(
+                        "@" + register,
+                        "D=M"
+                );
+
+                pushD();
+            }
+
             default -> throw new UnsupportedOperationException(
                     "Segmento ainda nao implementado: " + segment
             );
@@ -378,6 +419,22 @@ public final class CodeWriter implements AutoCloseable {
 
                 emit(
                         "@R" + (5 + index),
+                        "M=D"
+                );
+            }
+
+            case "pointer" -> {
+
+                /*
+                 * Modifica diretamente o registrador
+                 * THIS ou THAT.
+                 */
+                String register = pointerRegister(index);
+
+                popD();
+
+                emit(
+                        "@" + register,
                         "M=D"
                 );
             }

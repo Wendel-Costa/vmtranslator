@@ -167,6 +167,77 @@ class MemoryAccessTest {
     }
 
     @Test
+    void shouldTranslatePushForPointerRegisters()
+            throws IOException {
+
+        String[] registers = {"THIS", "THAT"};
+
+        for (int index = 0; index <= 1; index++) {
+
+            assertEquals(
+                    List.of(
+                            "@" + registers[index],
+                            "D=M",
+                            "@SP",
+                            "A=M",
+                            "M=D",
+                            "@SP",
+                            "M=M+1"
+                    ),
+                    translatePush("pointer", index),
+                    "Falha em push pointer " + index
+            );
+        }
+    }
+
+    @Test
+    void shouldTranslatePopForPointerRegisters()
+            throws IOException {
+
+        String[] registers = {"THIS", "THAT"};
+
+        for (int index = 0; index <= 1; index++) {
+
+            assertEquals(
+                    List.of(
+                            "@SP",
+                            "AM=M-1",
+                            "D=M",
+                            "@" + registers[index],
+                            "M=D"
+                    ),
+                    translatePop("pointer", index),
+                    "Falha em pop pointer " + index
+            );
+        }
+    }
+
+    @Test
+    void shouldRejectInvalidPointerIndices()
+            throws IOException {
+
+        Path output = tempDir.resolve("InvalidPointer.asm");
+
+        try (CodeWriter writer = new CodeWriter(output)) {
+
+            for (int index : new int[]{-1, 2, 3, 32767, 32768}) {
+
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> writer.writePush("pointer", index)
+                );
+
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> writer.writePop("pointer", index)
+                );
+            }
+        }
+
+        assertTrue(Files.readAllLines(output).isEmpty());
+    }
+
+    @Test
     void shouldRejectInvalidMemoryIndices()
             throws IOException {
 
