@@ -115,9 +115,28 @@ class MainTest {
     }
 
     @Test
+    void shouldGenerateDistinctReturnAddressesForSuccessiveCalls() throws IOException {
+        Path input = tempDir.resolve("Main.vm");
+        Files.writeString(input, """
+                function Main.run 0
+                call Main.value 0
+                call Main.value 0
+                function Main.value 0
+                push constant 7
+                return
+                """);
+        String asm = Files.readString(Main.translate(input));
+        for (String address : new String[]{"Main.run$ret.0", "Main.run$ret.1"}) {
+            assertTrue(asm.contains("@" + address + "\nD=A"));
+            assertTrue(asm.contains("@Main.value\n0;JMP\n(" + address + ")"));
+        }
+    }
+
+    @Test
     void shouldRejectMalformedFunctionCommands() throws IOException {
         Path input = tempDir.resolve("Invalid.vm");
-        for (String command : new String[]{"return 1", "function F", "function 9F 0", "function F -1"}) {
+        for (String command : new String[]{"return 1", "function F", "function 9F 0", "function F -1",
+                "call F", "call 1F 0", "call F -1", "call F 32768"}) {
             Files.writeString(input, command);
             assertThrows(IllegalArgumentException.class, () -> Main.translate(input));
         }

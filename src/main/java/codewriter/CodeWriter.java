@@ -14,6 +14,7 @@ public final class CodeWriter implements AutoCloseable {
 
     private String fileName;
     private String labelScope;
+    private long callCounter;
 
     private String scopedLabel(String label) {
         return labelScope + "$" + label;
@@ -38,6 +39,20 @@ public final class CodeWriter implements AutoCloseable {
         for (int i = 0; i < localCount; i++) {
             emit("@SP", "A=M", "M=0", "@SP", "M=M+1");
         }
+    }
+
+    public void writeCall(String name, int argumentCount) throws IOException {
+        String returnLabel = scopedLabel("ret." + callCounter++);
+        emit("@" + returnLabel, "D=A");
+        pushD();
+        for (String segment : new String[]{"LCL", "ARG", "THIS", "THAT"}) {
+            emit("@" + segment, "D=M");
+            pushD();
+        }
+
+        // ARG aponta para o primeiro argumento, abaixo das cinco palavras salvas.
+        emit("@SP", "D=M", "@5", "D=D-A", "@" + argumentCount, "D=D-A", "@ARG", "M=D");
+        emit("@SP", "D=M", "@LCL", "M=D", "@" + name, "0;JMP", "(" + returnLabel + ")");
     }
 
     public void writeReturn() throws IOException {
