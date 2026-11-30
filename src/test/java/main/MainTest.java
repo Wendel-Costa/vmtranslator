@@ -15,6 +15,24 @@ class MainTest {
     Path tempDir;
 
     @Test
+    void shouldBootstrapOnlyForDirectoryContainingSysVm() throws IOException {
+        Path folder = Files.createDirectory(tempDir.resolve("App"));
+        Files.writeString(folder.resolve("Main.vm"), "function Main.run 0");
+        String withoutSys = Files.readString(Main.translate(folder));
+        assertTrue(withoutSys.startsWith("// function Main.run 0"));
+
+        Path sys = folder.resolve("Sys.vm");
+        Files.writeString(sys, "function Sys.init 0");
+        assertTrue(Files.readString(Main.translate(sys)).startsWith("// function Sys.init 0"));
+
+        String asm = Files.readString(Main.translate(folder));
+        assertTrue(asm.startsWith("@256\nD=A\n@SP\nM=D\n"));
+        int call = asm.indexOf("@Sys.init\n0;JMP");
+        assertTrue(call >= 0 && call < asm.indexOf("// function Main.run 0"));
+        assertEquals(call, asm.lastIndexOf("@Sys.init\n0;JMP"));
+    }
+
+    @Test
     void shouldCombineDirectVmFilesInOrderWithIndependentSymbols() throws IOException {
         Path folder = Files.createDirectory(tempDir.resolve("App"));
         Files.writeString(folder.resolve("B.vm"), "label START\npush static 0");

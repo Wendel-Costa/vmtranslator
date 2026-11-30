@@ -41,6 +41,12 @@ public final class CodeWriter implements AutoCloseable {
         }
     }
 
+    public void writeInit() throws IOException {
+        labelScope = "Bootstrap";
+        emit("@256", "D=A", "@SP", "M=D");
+        writeCall("Sys.init", 0);
+    }
+
     public void writeCall(String name, int argumentCount) throws IOException {
         String returnLabel = scopedLabel("ret." + callCounter++);
         emit("@" + returnLabel, "D=A");

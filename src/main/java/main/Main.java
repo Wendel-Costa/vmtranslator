@@ -65,6 +65,7 @@ public final class Main {
 
         List<Path> sources;
         Path output;
+        boolean bootstrap = false;
         if (Files.isDirectory(input)) {
             if (input.getFileName() == null) {
                 throw new IllegalArgumentException("O diretorio precisa ter um nome");
@@ -78,6 +79,7 @@ public final class Main {
             if (sources.isEmpty()) {
                 throw new IllegalArgumentException("Diretorio sem arquivos .vm: " + input);
             }
+            bootstrap = sources.stream().anyMatch(path -> path.getFileName().toString().equals("Sys.vm"));
             output = input.resolve(input.getFileName() + ".asm");
         } else {
             if (!Files.isRegularFile(input)) {
@@ -104,6 +106,9 @@ public final class Main {
 
             try (CodeWriter codeWriter = new CodeWriter(temporary)) {
 
+                if (bootstrap) {
+                    codeWriter.writeInit();
+                }
                 for (Path source : sources) {
                     translateFile(source, codeWriter);
                 }
