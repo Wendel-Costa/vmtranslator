@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.List;
 
 /**
  * Ponto de entrada do VMTranslator.
@@ -24,7 +25,7 @@ public final class Main {
         if (args.length != 1) {
 
             System.err.println(
-                    "Uso: java -jar vmtranslator.jar <arquivo.vm>"
+                    "Uso: java -jar vmtranslator.jar <arquivo.vm ou diretorio>"
             );
 
             System.exit(1);
@@ -52,9 +53,9 @@ public final class Main {
     }
 
     /**
-     * Traduz um arquivo VM para Assembly Hack.
+     * Traduz um arquivo VM ou os arquivos VM de um diretorio para um unico Assembly Hack.
      *
-     * @param input arquivo VM de entrada
+     * @param input arquivo VM ou diretorio de entrada
      * @return caminho do arquivo Assembly gerado
      */
     public static Path translate(Path input)
@@ -62,32 +63,32 @@ public final class Main {
 
         input = input.toAbsolutePath().normalize();
 
-        if (!Files.isRegularFile(input)) {
-
-            throw new IllegalArgumentException(
-                    "Arquivo inexistente ou invalido: " + input
-            );
+        List<Path> sources;
+        Path output;
+        if (Files.isDirectory(input)) {
+            if (input.getFileName() == null) {
+                throw new IllegalArgumentException("O diretorio precisa ter um nome");
+            }
+            try (var entries = Files.list(input)) {
+                sources = entries.filter(Files::isRegularFile)
+                        .filter(path -> path.getFileName().toString().endsWith(".vm"))
+                        .sorted()
+                        .toList();
+            }
+            if (sources.isEmpty()) {
+                throw new IllegalArgumentException("Diretorio sem arquivos .vm: " + input);
+            }
+            output = input.resolve(input.getFileName() + ".asm");
+        } else {
+            if (!Files.isRegularFile(input)) {
+                throw new IllegalArgumentException("Arquivo inexistente ou invalido: " + input);
+            }
+            if (!input.getFileName().toString().endsWith(".vm")) {
+                throw new IllegalArgumentException("O arquivo de entrada deve possuir extensao .vm");
+            }
+            sources = List.of(input);
+            output = input.resolveSibling(baseName(input) + ".asm");
         }
-
-        String fileName = input.getFileName().toString();
-
-        if (!fileName.endsWith(".vm")) {
-
-            throw new IllegalArgumentException(
-                    "O arquivo de entrada deve possuir extensao .vm"
-            );
-        }
-
-        String baseName = fileName.substring(
-                0,
-                fileName.length() - 3
-        );
-
-        Path output = input.resolveSibling(
-                baseName + ".asm"
-        );
-
-        Parser parser = new Parser(input);
 
         /*
          * Utiliza um arquivo temporario para evitar deixar
@@ -103,42 +104,8 @@ public final class Main {
 
             try (CodeWriter codeWriter = new CodeWriter(temporary)) {
 
-                codeWriter.setFileName(baseName);
-
-                while (parser.hasMoreCommands()) {
-
-                    parser.advance();
-
-                    codeWriter.writeComment(
-                            parser.currentCommand().source()
-                    );
-
-                    switch (parser.commandType()) {
-
-                        case C_FUNCTION -> codeWriter.writeFunction(parser.arg1(), parser.arg2());
-                        case C_CALL -> codeWriter.writeCall(parser.arg1(), parser.arg2());
-                        case C_RETURN -> codeWriter.writeReturn();
-                        case C_LABEL -> codeWriter.writeLabel(parser.arg1());
-                        case C_GOTO -> codeWriter.writeGoto(parser.arg1());
-                        case C_IF -> codeWriter.writeIf(parser.arg1());
-
-                        case C_ARITHMETIC ->
-                                codeWriter.writeArithmetic(
-                                        parser.arg1()
-                                );
-
-                        case C_PUSH ->
-                                codeWriter.writePush(
-                                        parser.arg1(),
-                                        parser.arg2()
-                                );
-
-                        case C_POP ->
-                                codeWriter.writePop(
-                                        parser.arg1(),
-                                        parser.arg2()
-                                );
-                    }
+                for (Path source : sources) {
+                    translateFile(source, codeWriter);
                 }
             }
 
@@ -153,6 +120,51 @@ public final class Main {
         } finally {
 
             Files.deleteIfExists(temporary);
+        }
+    }
+
+    private static String baseName(Path source) {
+        String name = source.getFileName().toString();
+        return name.substring(0, name.length() - 3);
+    }
+
+    private static void translateFile(Path source, CodeWriter codeWriter) throws IOException {
+        Parser parser = new Parser(source);
+        codeWriter.setFileName(baseName(source));
+        while (parser.hasMoreCommands()) {
+
+            parser.advance();
+
+            codeWriter.writeComment(
+                    parser.currentCommand().source()
+            );
+
+            switch (parser.commandType()) {
+
+                case C_FUNCTION -> codeWriter.writeFunction(parser.arg1(), parser.arg2());
+                case C_CALL -> codeWriter.writeCall(parser.arg1(), parser.arg2());
+                case C_RETURN -> codeWriter.writeReturn();
+                case C_LABEL -> codeWriter.writeLabel(parser.arg1());
+                case C_GOTO -> codeWriter.writeGoto(parser.arg1());
+                case C_IF -> codeWriter.writeIf(parser.arg1());
+
+                case C_ARITHMETIC ->
+                        codeWriter.writeArithmetic(
+                                parser.arg1()
+                        );
+
+                case C_PUSH ->
+                        codeWriter.writePush(
+                                parser.arg1(),
+                                parser.arg2()
+                        );
+
+                case C_POP ->
+                        codeWriter.writePop(
+                                parser.arg1(),
+                                parser.arg2()
+                        );
+            }
         }
     }
 }

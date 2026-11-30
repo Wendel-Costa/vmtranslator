@@ -15,6 +15,37 @@ class MainTest {
     Path tempDir;
 
     @Test
+    void shouldCombineDirectVmFilesInOrderWithIndependentSymbols() throws IOException {
+        Path folder = Files.createDirectory(tempDir.resolve("App"));
+        Files.writeString(folder.resolve("B.vm"), "label START\npush static 0");
+        Files.writeString(folder.resolve("A.vm"), "function A.run 0\npush static 0");
+        Files.writeString(folder.resolve("notes.txt"), "invalid");
+        Files.createDirectory(folder.resolve("nested.vm"));
+
+        Path output = Main.translate(folder);
+        assertEquals(folder.resolve("App.asm"), output);
+        String asm = Files.readString(output);
+        assertTrue(asm.contains("@A.0") && asm.contains("@B.0"));
+        assertTrue(asm.indexOf("@A.0") < asm.indexOf("@B.0"));
+        assertTrue(asm.contains("(B$START)"));
+    }
+
+    @Test
+    void shouldPreserveDirectoryOutputWhenLaterFileFails() throws IOException {
+        Path folder = Files.createDirectory(tempDir.resolve("App"));
+        Files.writeString(folder.resolve("App.asm"), "// anterior");
+        Files.writeString(folder.resolve("A.vm"), "push constant 1");
+        Files.writeString(folder.resolve("B.vm"), "invalid");
+        assertThrows(IllegalArgumentException.class, () -> Main.translate(folder));
+        assertEquals("// anterior", Files.readString(folder.resolve("App.asm")));
+    }
+
+    @Test
+    void shouldRejectEmptyDirectory() {
+        assertThrows(IllegalArgumentException.class, () -> Main.translate(tempDir));
+    }
+
+    @Test
     void shouldTranslateSimpleAdd()
             throws IOException {
 
