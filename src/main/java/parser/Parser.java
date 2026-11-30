@@ -95,6 +95,20 @@ public final class Parser {
             );
         }
 
+        CommandType branchType = switch (op) {
+            case "label" -> CommandType.C_LABEL;
+            case "goto" -> CommandType.C_GOTO;
+            case "if-goto" -> CommandType.C_IF;
+            default -> null;
+        };
+
+        if (branchType != null) {
+            if (tokens.length != 2 || !tokens[1].matches("[A-Za-z_.:][A-Za-z0-9_.:]*")) {
+                throw error(location, "Esperado: " + op + " rotulo valido");
+            }
+            return new Command(branchType, tokens[1], null, source);
+        }
+
         // Comandos de acesso a memoria.
         if (op.equals("push") || op.equals("pop")) {
 

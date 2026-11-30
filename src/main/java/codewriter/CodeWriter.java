@@ -14,6 +14,23 @@ public final class CodeWriter implements AutoCloseable {
 
     private String fileName;
 
+    private String scopedLabel(String label) {
+        return fileName + "$" + label;
+    }
+
+    public void writeLabel(String label) throws IOException {
+        emit("(" + scopedLabel(label) + ")");
+    }
+
+    public void writeGoto(String label) throws IOException {
+        emit("@" + scopedLabel(label), "0;JMP");
+    }
+
+    public void writeIf(String label) throws IOException {
+        popD();
+        emit("@" + scopedLabel(label), "D;JNE");
+    }
+
     private long comparisonCounter = 0;
 
     /**

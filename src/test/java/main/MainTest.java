@@ -69,6 +69,34 @@ class MainTest {
     }
 
     @Test
+    void shouldTranslateBranchCommands() throws IOException {
+        Path input = tempDir.resolve("Flow.vm");
+        Files.writeString(input, "label LOOP\nif-goto LOOP // consome a condicao\ngoto LOOP");
+        assertEquals("""
+                // label LOOP
+                (Flow$LOOP)
+                // if-goto LOOP
+                @SP
+                AM=M-1
+                D=M
+                @Flow$LOOP
+                D;JNE
+                // goto LOOP
+                @Flow$LOOP
+                0;JMP
+                """.lines().toList(), Files.readAllLines(Main.translate(input)));
+    }
+
+    @Test
+    void shouldRejectMalformedBranchCommands() throws IOException {
+        Path input = tempDir.resolve("Invalid.vm");
+        for (String command : new String[]{"label", "goto 9start", "if-goto A B"}) {
+            Files.writeString(input, command);
+            assertThrows(IllegalArgumentException.class, () -> Main.translate(input));
+        }
+    }
+
+    @Test
     void shouldRejectMissingFile() {
 
         Path input = tempDir.resolve("Missing.vm");
