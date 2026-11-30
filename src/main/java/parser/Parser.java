@@ -95,6 +95,20 @@ public final class Parser {
             );
         }
 
+        if (op.equals("function")) {
+            if (tokens.length != 3 || !tokens[1].matches("[A-Za-z_.:][A-Za-z0-9_.:]*")) {
+                throw error(location, "Esperado: function nome numeroDeLocais");
+            }
+            return new Command(CommandType.C_FUNCTION, tokens[1], parseIndex(tokens[2], location), source);
+        }
+
+        if (op.equals("return")) {
+            if (tokens.length != 1) {
+                throw error(location, "return nao recebe argumentos");
+            }
+            return new Command(CommandType.C_RETURN, null, null, source);
+        }
+
         CommandType branchType = switch (op) {
             case "label" -> CommandType.C_LABEL;
             case "goto" -> CommandType.C_GOTO;

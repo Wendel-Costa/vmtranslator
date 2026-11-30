@@ -97,6 +97,33 @@ class MainTest {
     }
 
     @Test
+    void shouldScopeLabelsAndAllocateOnlyDeclaredLocals() throws IOException {
+        Path input = tempDir.resolve("Main.vm");
+        Files.writeString(input, """
+                function Main.first 0
+                label LOOP
+                goto LOOP
+                function Main.second 1
+                label LOOP
+                if-goto LOOP
+                """);
+        String asm = Files.readString(Main.translate(input));
+        assertTrue(asm.contains("(Main.first)\n// label LOOP\n(Main.first$LOOP)"));
+        assertTrue(asm.contains("@Main.first$LOOP\n0;JMP"));
+        assertTrue(asm.contains("(Main.second)\n@SP\nA=M\nM=0\n@SP\nM=M+1\n// label LOOP\n(Main.second$LOOP)"));
+        assertTrue(asm.contains("@Main.second$LOOP\nD;JNE"));
+    }
+
+    @Test
+    void shouldRejectMalformedFunctionCommands() throws IOException {
+        Path input = tempDir.resolve("Invalid.vm");
+        for (String command : new String[]{"return 1", "function F", "function 9F 0", "function F -1"}) {
+            Files.writeString(input, command);
+            assertThrows(IllegalArgumentException.class, () -> Main.translate(input));
+        }
+    }
+
+    @Test
     void shouldRejectMissingFile() {
 
         Path input = tempDir.resolve("Missing.vm");

@@ -115,6 +115,8 @@ public final class Main {
 
                     switch (parser.commandType()) {
 
+                        case C_FUNCTION -> codeWriter.writeFunction(parser.arg1(), parser.arg2());
+                        case C_RETURN -> codeWriter.writeReturn();
                         case C_LABEL -> codeWriter.writeLabel(parser.arg1());
                         case C_GOTO -> codeWriter.writeGoto(parser.arg1());
                         case C_IF -> codeWriter.writeIf(parser.arg1());

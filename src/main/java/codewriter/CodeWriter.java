@@ -13,9 +13,10 @@ public final class CodeWriter implements AutoCloseable {
     private final BufferedWriter writer;
 
     private String fileName;
+    private String labelScope;
 
     private String scopedLabel(String label) {
-        return fileName + "$" + label;
+        return labelScope + "$" + label;
     }
 
     public void writeLabel(String label) throws IOException {
@@ -29,6 +30,26 @@ public final class CodeWriter implements AutoCloseable {
     public void writeIf(String label) throws IOException {
         popD();
         emit("@" + scopedLabel(label), "D;JNE");
+    }
+
+    public void writeFunction(String name, int localCount) throws IOException {
+        labelScope = name;
+        emit("(" + name + ")");
+        for (int i = 0; i < localCount; i++) {
+            emit("@SP", "A=M", "M=0", "@SP", "M=M+1");
+        }
+    }
+
+    public void writeReturn() throws IOException {
+        // R13 percorre o frame. Salvar o retorno em R14 antes de sobrescrever *ARG.
+        emit("@LCL", "D=M", "@R13", "M=D", "@5", "A=D-A", "D=M", "@R14", "M=D");
+        popD();
+        emit("@ARG", "A=M", "M=D", "@ARG", "D=M+1", "@SP", "M=D");
+
+        for (String segment : new String[]{"THAT", "THIS", "ARG", "LCL"}) {
+            emit("@R13", "AM=M-1", "D=M", "@" + segment, "M=D");
+        }
+        emit("@R14", "A=M", "0;JMP");
     }
 
     private long comparisonCounter = 0;
@@ -47,6 +68,7 @@ public final class CodeWriter implements AutoCloseable {
     public void setFileName(String fileName) {
 
         this.fileName = fileName;
+        this.labelScope = fileName;
     }
 
     /**
