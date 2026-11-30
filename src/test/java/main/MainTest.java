@@ -15,6 +15,36 @@ class MainTest {
     Path tempDir;
 
     @Test
+    void shouldSkipUserReturnLabelsEvenWhenDeclaredAfterCalls() throws IOException {
+        Path input = tempDir.resolve("Main.vm");
+        Files.writeString(input, """
+                function Main.run 0
+                call Main.value 0
+                label ret.0
+                call Main.value 0
+                label ret.2
+                function Main.value 0
+                push constant 1
+                return
+                """);
+        var lines = Files.readAllLines(Main.translate(input));
+        for (int i = 0; i < 4; i++) {
+            assertEquals(1, java.util.Collections.frequency(lines, "(Main.run$ret." + i + ")"));
+        }
+        assertTrue(lines.contains("@Main.run$ret.1"));
+        assertTrue(lines.contains("@Main.run$ret.3"));
+    }
+
+    @Test
+    void shouldReserveLabelsBeforeEmittingBootstrap() throws IOException {
+        Files.writeString(tempDir.resolve("Sys.vm"), "function Sys.init 0");
+        Files.writeString(tempDir.resolve("Bootstrap.vm"), "label ret.0");
+        var lines = Files.readAllLines(Main.translate(tempDir));
+        assertEquals(1, java.util.Collections.frequency(lines, "(Bootstrap$ret.0)"));
+        assertTrue(lines.contains("@Bootstrap$ret.1"));
+    }
+
+    @Test
     void shouldBootstrapOnlyForDirectoryContainingSysVm() throws IOException {
         Path folder = Files.createDirectory(tempDir.resolve("App"));
         Files.writeString(folder.resolve("Main.vm"), "function Main.run 0");

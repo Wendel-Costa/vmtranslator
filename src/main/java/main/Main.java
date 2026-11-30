@@ -1,13 +1,19 @@
 package main;
 
 import codewriter.CodeWriter;
+import parser.Command;
+import parser.CommandType;
 import parser.Parser;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Ponto de entrada do VMTranslator.
@@ -104,13 +110,28 @@ public final class Main {
 
         try {
 
-            try (CodeWriter codeWriter = new CodeWriter(temporary)) {
+            Map<Path, Parser> parsers = new LinkedHashMap<>();
+            Set<String> reservedLabels = new HashSet<>();
+            for (Path source : sources) {
+                Parser parser = new Parser(source);
+                parsers.put(source, parser);
+                String scope = baseName(source);
+                for (Command command : parser.commands()) {
+                    if (command.type() == CommandType.C_FUNCTION) {
+                        scope = command.arg1();
+                    } else if (command.type() == CommandType.C_LABEL) {
+                        reservedLabels.add(scope + "$" + command.arg1());
+                    }
+                }
+            }
+
+            try (CodeWriter codeWriter = new CodeWriter(temporary, reservedLabels)) {
 
                 if (bootstrap) {
                     codeWriter.writeInit();
                 }
-                for (Path source : sources) {
-                    translateFile(source, codeWriter);
+                for (var entry : parsers.entrySet()) {
+                    translateFile(entry.getKey(), entry.getValue(), codeWriter);
                 }
             }
 
@@ -133,8 +154,7 @@ public final class Main {
         return name.substring(0, name.length() - 3);
     }
 
-    private static void translateFile(Path source, CodeWriter codeWriter) throws IOException {
-        Parser parser = new Parser(source);
+    private static void translateFile(Path source, Parser parser, CodeWriter codeWriter) throws IOException {
         codeWriter.setFileName(baseName(source));
         while (parser.hasMoreCommands()) {
 

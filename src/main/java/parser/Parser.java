@@ -39,6 +39,10 @@ public final class Parser {
 
     private int index = -1;
 
+    public List<Command> commands() {
+        return List.copyOf(commands);
+    }
+
     /**
      * Carrega os comandos de um arquivo VM,
      * ignorando comentarios e linhas vazias.

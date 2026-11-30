@@ -4,6 +4,7 @@ import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 
 /**
  * Traduz comandos VM para instrucoes Assembly Hack.
@@ -15,6 +16,7 @@ public final class CodeWriter implements AutoCloseable {
     private String fileName;
     private String labelScope;
     private long callCounter;
+    private final Set<String> reservedLabels;
 
     private String scopedLabel(String label) {
         return labelScope + "$" + label;
@@ -48,7 +50,10 @@ public final class CodeWriter implements AutoCloseable {
     }
 
     public void writeCall(String name, int argumentCount) throws IOException {
-        String returnLabel = scopedLabel("ret." + callCounter++);
+        String returnLabel;
+        do {
+            returnLabel = scopedLabel("ret." + callCounter++);
+        } while (reservedLabels.contains(returnLabel));
         emit("@" + returnLabel, "D=A");
         pushD();
         for (String segment : new String[]{"LCL", "ARG", "THIS", "THAT"}) {
@@ -80,6 +85,11 @@ public final class CodeWriter implements AutoCloseable {
      */
     public CodeWriter(Path output) throws IOException {
 
+        this(output, Set.of());
+    }
+
+    public CodeWriter(Path output, Set<String> reservedLabels) throws IOException {
+        this.reservedLabels = Set.copyOf(reservedLabels);
         this.writer = Files.newBufferedWriter(output);
     }
 
