@@ -43,6 +43,7 @@ O desenvolvimento foi dividido em duas etapas:
 ```text
 vmtranslator/
 ├── scripts/
+│   ├── test-oficiais.sh
 │   └── test-parte1.sh
 ├── src/
 │   ├── main/
@@ -176,8 +177,13 @@ O arquivo Assembly sera gerado na mesma pasta:
 caminho/Arquivo.asm
 ```
 
-Nesta etapa do desenvolvimento, a traducao de
-diretorios ainda nao esta disponivel.
+Para traduzir um programa formado por vários arquivos VM, passe o diretório como entrada.
+
+```bash
+java -jar target/vmtranslator.jar caminho/Programa
+```
+
+O tradutor lê os arquivos `.vm` diretamente em `Programa/`, em ordem alfabética, e gera `caminho/Programa/Programa.asm`. Cada arquivo mantém seus próprios símbolos `static`. Quando o diretório contém `Sys.vm`, o Assembly começa com `SP = 256` e uma chamada a `Sys.init` com zero argumentos. A tradução de um arquivo individual começa pelo primeiro comando VM.
 
 ## Funcionalidades implementadas
 
@@ -221,14 +227,14 @@ diretorios ainda nao esta disponivel.
 
 ### Parte 2 — Project 08
 
-- [ ] label
-- [ ] goto
-- [ ] if-goto
-- [ ] function
-- [ ] call
-- [ ] return
-- [ ] Bootstrap
-- [ ] Traducao de diretorios
+- [x] label
+- [x] goto
+- [x] if-goto
+- [x] function
+- [x] call
+- [x] return
+- [x] Bootstrap
+- [x] Traducao de diretorios
 
 ## Testes automatizados
 
@@ -240,7 +246,7 @@ Para executa-los:
 mvn clean test
 ```
 
-### Resultados da Parte 1
+### Resultados dos testes JUnit
 
 | Classe de teste | Testes aprovados |
 |---|---:|
@@ -248,14 +254,24 @@ mvn clean test
 | CodeWriterTest | 13 |
 | MemoryAccessTest | 9 |
 | StaticAccessTest | 5 |
-| MainTest | 5 |
-| **Total** | **40** |
+| MainTest | 16 |
+| **Total** | **51** |
 
 ## Testes oficiais do Nand2Tetris
 
 Os arquivos oficiais dos Projects 07 e 08 podem ser
 obtidos por meio dos materiais disponibilizados
 pelo professor ou pelo curso Nand2Tetris.
+
+### Execução dos 11 testes oficiais
+
+Na raiz do repositório, passe a pasta que contém `CPUEmulator.sh` e a pasta que contém os projetos `07/` e `08/`.
+
+```bash
+bash scripts/test-oficiais.sh /caminho/nand2tetris/tools /caminho/nand2tetris/projects
+```
+
+O script compila o tradutor, executa o JUnit e traduz uma cópia temporária de cada programa de teste. Para cada caso, o CPU Emulator executa o arquivo `.tst` e compara a saída com o arquivo `.cmp`. A execução completa termina com `Aprovados: 11/11`.
 
 ### Execucao automatizada do Project 07
 
@@ -291,12 +307,12 @@ Total: 5 de 5 testes oficiais aprovados.
 
 | Teste | Funcionalidade | Resultado |
 |---|---|---|
-| BasicLoop | Controle de fluxo | Pendente |
-| FibonacciSeries | Controle de fluxo | Pendente |
-| SimpleFunction | Funcoes e retorno | Pendente |
-| NestedCall | Chamadas aninhadas | Pendente |
-| FibonacciElement | Recursao e bootstrap | Pendente |
-| StaticsTest | Multiplos arquivos e static | Pendente |
+| BasicLoop | Controle de fluxo | Passou |
+| FibonacciSeries | Controle de fluxo | Passou |
+| SimpleFunction | Funcoes e retorno | Passou |
+| NestedCall | Chamadas aninhadas | Passou |
+| FibonacciElement | Recursao e bootstrap | Passou |
+| StaticsTest | Multiplos arquivos e static | Passou |
 
 ## Versionamento
 
@@ -322,8 +338,11 @@ git tag
 
 ## Video de demonstracao
 
-O link sera adicionado apos a conclusao
-da implementacao da Parte 2.
+[Assistir à demonstração do VMTranslator no YouTube](https://youtu.be/MffDI7m1bE8?si=rzFJVTZ91tfJSzmH)
+
+## Repositório
+
+[Código e histórico de commits no GitHub](https://github.com/Wendel-Costa/vmtranslator)
 
 ## Referencias
 
@@ -333,6 +352,4 @@ da implementacao da Parte 2.
 
 ## Situacao do projeto
 
-Parte 1 concluida e validada.
-
-Parte 2 pendente de implementacao.
+As duas partes estão implementadas. Os 51 testes JUnit e os 11 testes oficiais dos Projects 07 e 08 passaram.
